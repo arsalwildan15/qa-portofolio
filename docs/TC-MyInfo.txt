@@ -399,15 +399,91 @@ LEGEND SIMBOL SKENARIO (docs/Test-Case-Taxonomy.txt)
   RUN COMMAND (3 TC baru):
     npx playwright test tests/my-info/security/TC-MYINFO-MUT-01-Verify-Contact-Emergency-Dependent-And-Membership-APIs-Validation-Injection-And-Mass-Assignment.spec.ts tests/my-info/security/TC-MYINFO-PRIVESC-01-Verify-An-Employee-Cannot-Escalate-Their-Own-Privileges-Through-Any-My-Info-Endpoint.spec.ts tests/my-info/records/TC-MYINFO-ATTACHMENT-02-Verify-Attachment-API-Contract-Size-Limit-Extension-Allowlist-Filename-And-Injection.spec.ts --project=chromium --workers=1
 
+ R4  TC-MYINFO-PD-03  [DONE -- BUG]  tests/my-info/personal-details/TC-MYINFO-PD-03-Verify-Personal-Details-API-Sweep-Optional-Field-Relation-Validation-Boundary-Injection-And-UI-Edge-Cases.spec.ts
+                             (+) 1.1-R 1.2 1.4 | (-) 2.1 2.2 2.6 | (B) 3.1 3.4 | (!) 4.1 4.2 4.3
+                             4.5 4.7 4.8 | (S) 5.1-SQLi 5.1-XSS-Stored | (8) 8.4   [U006]
+                             -> Sweep lapis 2 Personal Details (ESS, endpoint SAMA dgn PIM
+                                Admin-side, dikonfirmasi ulang via sesi ESS sendiri): GET kontrak;
+                                middleName/otherId/nationality/maritalStatus kosong vs terisi;
+                                nationalityId adalah relasi Nationality (nama ikut berubah, tidak
+                                cache); firstName/lastName kosong -> 422; gender di luar enum ->
+                                422; batas panjang firstName 30/31; tanggal kabisat valid/tidak
+                                valid pd birthday; Arab/CJK, SQLi, XSS -> 200 & tersimpan apa
+                                adanya; double-submit & konkurensi -> tidak ada 500; UI: toast
+                                sukses konsisten, Back/Forward pasca-Save normal, koneksi putus
+                                saat Save tidak menghilangkan isian.
+                             HASIL: SENGAJA FAILED (R3, diverifikasi ulang 2x run berturut-turut
+                             sequential) -- BUG BG-527 (High): nationalityId yg tidak ada (999999)
+                             dikirim via sesi ESS/My Info -> HTTP 500, bukan 422. Mengonfirmasi
+                             BG-470 (PIM Admin-side Personal Details) berlaku SAMA di endpoint
+                             ESS, konfirmasi ke-4 pola "lookup id tak terperiksa -> 500" (setelah
+                             BG-466 Report-to / BG-467 Job / BG-470 PIM Personal Details). 23/24
+                             check lain lolos penuh.
+
+  RUN COMMAND:
+    npx playwright test tests/my-info/personal-details/TC-MYINFO-PD-03-Verify-Personal-Details-API-Sweep-Optional-Field-Relation-Validation-Boundary-Injection-And-UI-Edge-Cases.spec.ts --project=chromium --workers=1
+
+ R5  TC-MYINFO-IMMIGRATION-03  [DONE]  tests/my-info/records/TC-MYINFO-IMMIGRATION-03-Verify-Immigration-Optional-Fields-Country-Relation-Format-Unicode-Rate-Limit-Idempotency-And-UI-Edge-Cases.spec.ts
+                             (+) 1.2 1.4 | (-) 2.2 | (!) 4.1 4.3 4.5 4.7 4.8 | (S) 5.5 | (A) 6.7
+                             [U111]
+                             -> LATAR: "Issued By" di UI adalah field `countryCode` (lookup ke
+                                Country), BUKAN field bernama `issuedBy` -- dibuktikan via probe
+                                network langsung (POST immigrations body {...,countryCode:"AF"} ->
+                                response country:{code,name}), bukan ditebak.
+                             -> status/reviewDate/comment semua kosong vs semua terisi -> 200;
+                                countryCode relasi Country (nama ikut berubah ikut code baru,
+                                bukan cache); countryCode tidak valid ("ZZ") -> 422; number/comment
+                                Arab/CJK -> 200 & tersimpan apa adanya; 2 create nilai berbeda
+                                nyaris bersamaan -> tidak ada 500, 2 record independen; 5 create
+                                cepat berurutan -> tidak ada rate limit; create identik 2x -> 2
+                                record independen (bukan dedup); UI: Add -> Back/Forward normal,
+                                koneksi putus saat Save Add tidak menghilangkan isian.
+                             -> VERIFIKASI LIVE: halaman Immigration (termasuk sub-tabel
+                                Attachments-nya) tidak punya search/filter/sort apa pun -- kode 1.6
+                                tetap GAP STRUKTURAL (dicatat via finding, sengaja TIDAK ditutup),
+                                konsisten dgn limitasi yg sama di PIM Emergency/Dependents/Salary/
+                                Qualifications/Memberships.
+                             HASIL: lolos penuh (13/13 check), tidak ada bug baru.
+
+  RUN COMMAND:
+    npx playwright test tests/my-info/records/TC-MYINFO-IMMIGRATION-03-Verify-Immigration-Optional-Fields-Country-Relation-Format-Unicode-Rate-Limit-Idempotency-And-UI-Edge-Cases.spec.ts --project=chromium --workers=1
+
+ R6  TC-MYINFO-PHOTO-01  [DONE]  tests/my-info/records/TC-MYINFO-PHOTO-01-Verify-Profile-Picture-Update-Attachment-Optional-Field-Validation-Injection-Privilege-Escalation-And-UI-Edge-Cases.spec.ts
+                             (+) 1.1-U 1.2 | (-) 2.2 | (!) 4.1 4.2 4.3 4.5 4.7 4.8 | (S) 5.1-SQLi
+                             5.1-XSS-Stored 5.2-PrivEsc 5.5 | (A) 6.5 | (8) 8.4   [U117]
+                             -> LATAR: Profile Picture punya endpoint TERPISAH dari Attachments --
+                                PUT pim/employees/<self>/picture body {empPicture:{name,type,size,
+                                base64}}, dibuka lewat halaman khusus "Change Profile Picture"
+                                (pim/viewPhotograph/empNumber/<self>, diakses klik foto profil di
+                                My Info), BUKAN bagian form Personal Details utama.
+                             -> PUT picture 2x file berbeda -> MENGGANTI (update semantics, bukan
+                                menambah/append spt Attachments); Attachment description kosong vs
+                                terisi -> 200; Attachment size bertipe salah (string) -> 422;
+                                Attachment description Arab/CJK/emoji/SQLi/XSS -> 200 & tersimpan
+                                apa adanya; PUT picture empPicture:null -> 422; ESS upload foto
+                                sendiri + field privilese asing (isAdmin/userRoleId) -> 422 ditolak
+                                skema ketat; double-submit & konkurensi picture -> tidak ada 500; 5
+                                upload attachment cepat -> tidak ada rate limit; UI: ganti foto ->
+                                toast konsisten, Back/Forward normal, koneksi putus saat Save tidak
+                                crash.
+                             -> VERIFIKASI LIVE: tabel Attachments di Personal Details tidak punya
+                                search/filter/sort apa pun -- kode 1.6 tetap GAP STRUKTURAL (dicatat
+                                via finding, sengaja TIDAK ditutup), konsisten dgn limitasi yg sama
+                                di Immigration & PIM.
+                             HASIL: lolos penuh (20/20 check), tidak ada bug baru.
+
+  RUN COMMAND:
+    npx playwright test tests/my-info/records/TC-MYINFO-PHOTO-01-Verify-Profile-Picture-Update-Attachment-Optional-Field-Validation-Injection-Privilege-Escalation-And-UI-Edge-Cases.spec.ts --project=chromium --workers=1
+
 ================================================================================
   RINGKASAN
 ================================================================================
 
-  Total TC         : 18 (PD 2, JOB 1, CONTACT 1, EMERGENCY 1, DEPENDENT 1,
-                     MEMBERSHIP 1, ATTACHMENT 2, IDOR 1, IMMIGRATION 2,
+  Total TC         : 21 (PD 3, JOB 1, CONTACT 1, EMERGENCY 1, DEPENDENT 1,
+                     MEMBERSHIP 1, ATTACHMENT 2, PHOTO 1, IDOR 1, IMMIGRATION 3,
                      QUALIFICATION 2, API 1, CSRF 1, MUT 1, PRIVESC 1)
-  PASSED           : 9
-  FAILED (BUG, sengaja) : 9
+  PASSED           : 11
+  FAILED (BUG, sengaja) : 10
     -> TC-MYINFO-PD-02 (BG-420, High, field terkunci Personal Details bisa
        diubah karyawan lewat API)
     -> TC-MYINFO-ATTACHMENT-01 (BG-422, High, executable di-rename .pdf
@@ -425,10 +501,13 @@ LEGEND SIMBOL SKENARIO (docs/Test-Case-Taxonomy.txt)
        Membership id tak ada -> 500)
     -> TC-MYINFO-ATTACHMENT-02 (BG-462, Medium, isi file PHP diterima dgn
        type diklaim pdf + nama file path traversal disimpan apa adanya)
+    -> TC-MYINFO-PD-03 (BG-527, High, nationalityId tidak ada -> 500 lewat
+       sesi ESS, konfirmasi BG-470 jg berlaku di My Info)
   Sweep halaman (TC-SWEEP-PAGE/HDR/VIEW/A11Y/XBROWSER/ROLE-01) mencakup 10 tab
     My Info sejak 17 Nov 2026 (lihat docs/TC-Sweep.txt).
-  BELUM DICAKUP (backlog): Profile Picture upload/remove; Languages & License
-    via UI.
+  BELUM DICAKUP (backlog): Languages & License via UI (unit lain, bukan batch
+    ini); U108/U109/U110/U112/U113/U114/U115/U116 sisa GAP taksonomi (batch
+    terpisah).
 
   RUN COMMAND (semua TC My Info):
     npx playwright test tests/my-info --project=chromium --workers=1
