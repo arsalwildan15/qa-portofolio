@@ -2117,7 +2117,7 @@ LEGEND SIMBOL SKENARIO
                                 KEDUA field, kontras positif dgn unit Modules).
 
 ================================================================================
-  TEST CASES: CONFIGURATION - LANGUAGE PACKAGES (4 TC) [FULLY EXERCISED]
+  TEST CASES: CONFIGURATION - LANGUAGE PACKAGES (5 TC)
 ================================================================================
 
  1   TC-ADMIN-LANGPACK-01   [DONE]   TC-ADMIN-LANGPACK-01-Verify-List-Loads.spec.ts
@@ -2153,6 +2153,39 @@ LEGEND SIMBOL SKENARIO
                              [API VERIFICATION]
                              -> Verify jumlah package aktif tidak berubah (via
                                 API).
+
+ 5   TC-ADMIN-LANGPACK-05   [DONE]   TC-ADMIN-LANGPACK-05-Verify-Feedback-DoubleSubmit-Concurrency-MassAssignment-CSRF-And-Injection-Sweep.spec.ts
+                             (+)(-)(B)(!)(S)(A) Sweep: Feedback, Double-Submit,
+                             Navigasi, Sesi, Konkurensi, Mass Assignment, CSRF,
+                             Injection -- SEMUA mutasi HANYA pd locale id=10/11
+                             (Afrikaans Namibia, TIDAK PERNAH salah satu dari 9
+                             locale aktif demo publik), direstore penuh di akhir
+                             -> activate/deactivate via UI & API (1.1-U/1.2,
+                             idempotent); locale baru muncul di dropdown
+                             Localization (1.4 relasi nyata); [LIHAT BUG] field
+                             asing di PUT translations/bulk diterima tanpa
+                             tolak (5.2-MassAssign); XSS-Stored payload
+                             tersimpan verbatim tanpa sanitasi (4.1/5.1-XSS-
+                             Stored, finding keamanan); SQLi tersimpan aman
+                             sbg literal (5.1-SQLi); import XLIFF filename
+                             path-traversal & command-injection KEDUANYA aman
+                             (5.1-CmdPath); translatedValue 5000 karakter
+                             diterima utuh (3.1 boundary, finding); tipe salah
+                             (2.2); duplicate activate idempotent (2.3);
+                             double-submit (4.2); Cancel dialog (4.3); sesi
+                             terputus (4.5); konkurensi 2 string berbeda (4.7/
+                             4.8); CSRF Origin header (5.4); rate limiting
+                             tidak ada (5.5, finding); [LIHAT BUG] langStringId
+                             tidak valid -> 500 bukan 4xx (6.5); idempotency
+                             PUT bulk 2x (6.7); konsistensi struktur error
+                             (8.4).
+                             [API VERIFICATION]
+                             -> 25/27 check lolos. SENGAJA FAILED (2 check):
+                                BG-523 -- (1) PUT translations/bulk menerima
+                                field asing tanpa validasi strict allowlist
+                                spt endpoint config lain di app ini, DAN (2)
+                                langStringId yg tidak ada menyebabkan crash 500
+                                bukan 404/422.
 
 ================================================================================
   TEST CASES: CONFIGURATION - MODULES (6 TC)
