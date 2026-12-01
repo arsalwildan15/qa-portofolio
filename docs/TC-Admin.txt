@@ -2291,7 +2291,7 @@ LEGEND SIMBOL SKENARIO
                                 muncul on-blur.
 
 ================================================================================
-  TEST CASES: CONFIGURATION - OAUTH CLIENT (5 TC) [FULLY EXERCISED]
+  TEST CASES: CONFIGURATION - OAUTH CLIENT (6 TC)
 ================================================================================
 
  1   TC-ADMIN-OAUTH-01   [DONE]   TC-ADMIN-OAUTH-01-Verify-Add-Valid.spec.ts
@@ -2340,6 +2340,35 @@ LEGEND SIMBOL SKENARIO
                                 terhapus dari list setelah reload.
                              NOTE: Dicatat via report.finding() (status trash
                                    icon).
+
+ 6   TC-ADMIN-OAUTH-06   [DONE]   TC-ADMIN-OAUTH-06-Verify-Feedback-DoubleSubmit-Concurrency-MassAssignment-CSRF-SSRF-And-Injection-Sweep.spec.ts
+                             (+)(-)(B)(!)(S)(A) Sweep: Feedback, Double-Submit,
+                             Navigasi, Sesi, Konkurensi, Mass Assignment, CSRF,
+                             SSRF, Injection -- SEMUA client probe dibuat &
+                             dihapus lagi (finally-block, verifikasi balik ke
+                             baseline). Buat via UI Save (1.8 toast) lalu PUT
+                             update (1.1-U); kombinasi confidential true/false
+                             (1.2); clientId server-generated konsisten POST==
+                             GET (1.4 relasi); duplicate Name (2.3); boundary
+                             Name PERSIS 80/81 karakter (3.1); emoji DITOLAK
+                             tapi aksen Latin DITERIMA (4.1); SQLi tersimpan
+                             aman (5.1-SQLi); [LIHAT BUG] redirectUri TIDAK
+                             divalidasi format SAMA SEKALI (2.2) DAN menerima
+                             alamat metadata cloud (5.1-SSRF); double-submit
+                             Name beda vs Name sama (4.2); Cancel dialog (4.3);
+                             sesi terputus (4.5); konkurensi 2 client berbeda
+                             (4.7); mass assignment field asing + clientId
+                             client-supplied (5.2-MassAssign); CSRF Origin
+                             header (5.4); rate limiting tidak ada (5.5,
+                             finding); tipe salah (6.5); idempotent DELETE 2x
+                             (6.7); konsistensi struktur error (8.4).
+                             [API VERIFICATION]
+                             -> 27/29 check lolos. SENGAJA FAILED (2 check, 1
+                                root cause): BG-524 -- redirectUri menerima
+                                string bukan URL ("not-a-url-at-all") DAN
+                                alamat metadata cloud (169.254.169.254) KEDUANYA
+                                tanpa validasi apa pun, pola sama dgn BG-517/
+                                BG-521.
 
 ================================================================================
   TEST CASES: CONFIGURATION - LDAP CONFIGURATION (6 TC)
