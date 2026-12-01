@@ -1257,7 +1257,7 @@ LEGEND SIMBOL SKENARIO
                              -> Verify shift tidak lagi muncul di list.
 
 ================================================================================
-  TEST CASES: CORPORATE BRANDING (5 TC)
+  TEST CASES: CORPORATE BRANDING (6 TC)
 ================================================================================
 
  1   TC-ADMIN-CORPBRAND-01   [DONE]   TC-ADMIN-CORPBRAND-01-Verify-Form-Loads.spec.ts
@@ -1313,6 +1313,52 @@ LEGEND SIMBOL SKENARIO
                              NOTE: [BUG TERKONFIRMASI -- BG-013 di Bug-List.xlsx]
                                    Sama pola dengan TC-04, dicatat via
                                    report.finding().
+
+ 6   TC-ADMIN-CORPBRAND-06   [DONE]   TC-ADMIN-CORPBRAND-06-Verify-Feedback-DoubleSubmit-Concurrency-MassAssignment-CSRF-And-Upload-Security-Sweep.spec.ts
+                             (+)(-)(B)(!)(S)(A) Sweep: Feedback, Double-Submit,
+                             Navigasi, Sesi, Konkurensi, Mass Assignment, CSRF,
+                             Upload Security -- SEMUA mutasi lewat page.request
+                             (BUKAN klik Publish UI beresiko, KECUALI 1 langkah
+                             no-op persis utk verifikasi toast 1.8); SETIAP SATU
+                             mutasi (termasuk upload malicious) diikuti restore
+                             PENUH (DELETE "Reset to Default" + PUT warna asli)
+                             SEBELUM lanjut ke check berikutnya -> theme balik
+                             ke baseline persis TIAP kali, dikonfirmasi di akhir
+                             (PRINT tiap run) -> update warna (1.1-U); kombinasi
+                             beberapa warna + showSocialMediaImages sekaligus
+                             (1.2); relasi PUT response == GET berikutnya (1.4);
+                             upload PNG valid kecil (1.7); required field
+                             hilang (2.1); boundary ukuran file >1MB (sintetis,
+                             BUKAN file nyata besar) ditolak vs file kecil
+                             diterima (3.3); double-submit (4.2); toggle switch
+                             UI tanpa Publish (4.3); sesi terputus (4.5); body
+                             kosong (4.6); konkurensi 2 field berbeda (4.7);
+                             DELETE ganti "name" custom->default (4.8 non-
+                             obvious); [LIHAT BUG BESAR] konten EXE di-rename
+                             .png DITERIMA sbg Client Logo -- AKHIRNYA
+                             dikonfirmasi SERVER-SIDE (BG-012/013 lama baru
+                             observasi client-side crash, BEDA root cause) --
+                             (5.3-Rename/5.3-ContentType); double extension
+                             DITOLAK dgn benar (5.3-DoubleExt, tidak ada bug);
+                             [LIHAT BUG] filename path traversal TIDAK
+                             disanitasi, KONTRAS dgn double-extension di atas
+                             (5.3-Filename); shell metachar di filename
+                             diterima tapi hanya metadata inert, bukan bug
+                             terpisah (5.1-CmdPath, finding aman); mass
+                             assignment (5.2-MassAssign); CSRF Origin header
+                             (5.4); method salah (6.3); auth tanpa cookie
+                             (6.4); format warna & tipe boolean salah (6.5);
+                             konsistensi struktur error (8.4).
+                             [API VERIFICATION]
+                             -> 32/34 check lolos. SENGAJA FAILED (2 check, 2
+                                root cause berbeda): BG-526 -- (1) konten EXE
+                                di-rename .png diterima tanpa validasi konten
+                                real sbg Client Logo (High, dikonfirmasi
+                                server-side pertama kali, melengkapi BG-012/013
+                                yg sebelumnya cuma client-side crash), DAN (2)
+                                filename path traversal tidak disanitasi,
+                                inkonsisten dgn double-extension yg ditolak
+                                benar.
 
 ================================================================================
   TEST CASES: QUALIFICATIONS - SKILLS (8 TC)
