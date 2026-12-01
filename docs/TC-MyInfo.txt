@@ -476,13 +476,100 @@ LEGEND SIMBOL SKENARIO (docs/Test-Case-Taxonomy.txt)
     npx playwright test tests/my-info/records/TC-MYINFO-PHOTO-01-Verify-Profile-Picture-Update-Attachment-Optional-Field-Validation-Injection-Privilege-Escalation-And-UI-Edge-Cases.spec.ts --project=chromium --workers=1
 
 ================================================================================
+  BATCH 2 (1 Des 2026) -- 8 unit sisa My Info (U108/U109/U110/U112/U113/U114/
+  U115/U116). Rebuild matrix di awal mengonfirmasi U109 Emergency Contacts &
+  U110 Dependents SUDAH 0 GAP (tertutup diam2 sbg efek samping TC lain,
+  terbukti BUKAN perkiraan awal 10 kode msg2 -- TIDAK disentuh batch ini,
+  verifikasi ulang saja). 4 unit nyata GAP: U108 (9 kode), U112/U113/U114 (5
+  kode identik, digabung 1 TC), U115 (9 kode), U116 (1 kode, 5.9).
+================================================================================
+
+ R7  TC-MYINFO-CONTACT-02  [DONE]  tests/my-info/contact-details/TC-MYINFO-CONTACT-02-Verify-Contact-Details-API-Sweep-Read-Contract-Optional-Field-Email-Relation-Concurrency-And-UI-Edge-Cases.spec.ts
+                             (+) 1.1-R 1.2 1.4 | (!) 4.2 4.3 4.5 4.7 4.8 | (8) 8.4
+                             [U108]
+                             -> LATAR: endpoint PUT pim/employee/<self>/contact-details (path
+                                TUNGGAL "employee"); countryCode TIDAK bisa "" (422) tapi BOLEH
+                                null (200) -- dikonfirmasi live sblm menulis kode.
+                             -> GET kontrak; Street2/Province/ZipCode/Home/OtherEmail kosong vs
+                                terisi -> 200; GET validation/work-emails adalah RELASI nyata ke
+                                SEMUA karyawan lain (email milik diri sendiri -> valid:true, email
+                                belum dipakai -> valid:true, email SUDAH dipakai karyawan lain
+                                sekali-pakai -> valid:false); double-submit & konkurensi city ->
+                                tidak ada 500; UI: toast konsisten, Back/Forward normal, koneksi
+                                putus saat Save tidak menghilangkan isian.
+                             HASIL: lolos penuh (16/16 check), tidak ada bug baru. [TEMUAN] endpoint
+                             validasi work-email mengecualikan diri sendiri dari pengecekan
+                             keunikan berdasarkan empNumber di URL path (bukan parameter eksplisit).
+
+  RUN COMMAND:
+    npx playwright test tests/my-info/contact-details/TC-MYINFO-CONTACT-02-Verify-Contact-Details-API-Sweep-Read-Contract-Optional-Field-Email-Relation-Concurrency-And-UI-Edge-Cases.spec.ts --project=chromium --workers=1
+
+ R8  TC-MYINFO-JOB-02  [DONE]  tests/my-info/job-salary-report-to/TC-MYINFO-JOB-02-Verify-Job-Salary-Report-To-Read-Contract-Nonexistent-Record-Parameter-Validation-And-Non-Obvious-Behavior.spec.ts
+                             (+) 1.1-R | (-) 2.6 | (!) 4.8 | (A) 6.5
+                             [U112] [U113] [U114]
+                             -> GET job-details/salary-components/supervisors/subordinates ->
+                                200 + kontrak (job-details bawa relasi nested jobTitle/empStatus/
+                                jobCategory/subunit/location); GET salary-components/999999 (tidak
+                                ada) -> 404 "Record Not Found" (bukan 500); parameter negatif
+                                (limit=-5, sortField tak dikenal, field query asing di job-details)
+                                -> 422 bersih di ketiga endpoint.
+                             -> VERIFIKASI LIVE: ketiga tab (Job/Salary/Report-to) TIDAK punya
+                                search/filter/sort apa pun -- kode 1.6 tetap GAP STRUKTURAL
+                                (dicatat via finding, sengaja TIDAK ditutup).
+                             HASIL: lolos penuh (8/8 check), tidak ada bug baru.
+
+  RUN COMMAND:
+    npx playwright test tests/my-info/job-salary-report-to/TC-MYINFO-JOB-02-Verify-Job-Salary-Report-To-Read-Contract-Nonexistent-Record-Parameter-Validation-And-Non-Obvious-Behavior.spec.ts --project=chromium --workers=1
+
+ R9  TC-MYINFO-QUALIFICATION-03  [DONE]  tests/my-info/records/TC-MYINFO-QUALIFICATION-03-Verify-Education-Optional-Field-Relation-Unicode-Concurrency-Rate-Limit-And-UI-Edge-Cases.spec.ts
+                             (+) 1.2 1.4 | (!) 4.1 4.3 4.5 4.7 4.8 | (S) 5.5
+                             [U115]
+                             -> LATAR: eksplorasi live "Edit Education" modal membuktikan Level/
+                                educationId HANYA berlaku saat create (POST) -- PUT educations/<id>
+                                MENOLAK 422 begitu key "educationId" ada di body sama sekali
+                                (bahkan nilai identik); field Level dirender DISABLED di UI edit.
+                             -> UI 4.3/4.5 pakai Work Experience (field teks polos, bukan Education,
+                                krn menguji level-halaman bukan spesifik Education): Save valid ->
+                                toast -> Back/Forward normal; koneksi putus saat Save -> isian tidak
+                                hilang.
+                             -> [API] institute/major/year/score/startDate/endDate kosong vs terisi
+                                -> 200; 2 record dgn educationId BERBEDA -> education.name masing2
+                                SESUAI id-nya (bukan cache); institute/major Arab/CJK -> 200 & apa
+                                adanya; 2 PUT institute berbeda nyaris bersamaan (tanpa educationId)
+                                -> tidak ada 500; 5 create cepat -> tidak ada rate limit; PUT dgn
+                                educationId (walau sama) -> 422 (Level terkunci, finding 4.8).
+                             -> VERIFIKASI LIVE: SELURUH 5 sub-bagian Qualifications tidak punya
+                                search/filter/sort apa pun -- kode 1.6 tetap GAP STRUKTURAL (dicatat
+                                via finding, sengaja TIDAK ditutup).
+                             HASIL: lolos penuh (14/14 check), tidak ada bug baru.
+
+  RUN COMMAND:
+    npx playwright test tests/my-info/records/TC-MYINFO-QUALIFICATION-03-Verify-Education-Optional-Field-Relation-Unicode-Concurrency-Rate-Limit-And-UI-Edge-Cases.spec.ts --project=chromium --workers=1
+
+ R10 TC-MYINFO-MEMBERSHIP-02  [DONE]  tests/my-info/records/TC-MYINFO-MEMBERSHIP-02-Verify-Membership-Business-Rule-Negative-Subscription-Fee-And-Renewal-Before-Commence.spec.ts
+                             (S) 5.9
+                             [U116]
+                             -> LATAR: endpoint & body IDENTIK dgn PIM Admin-side (TC-PIM-MEMBERSHIP-
+                                API-01) -- dikonfirmasi ULANG via sesi ESS/My Info sendiri (bukan
+                                diasumsikan dari Admin-side).
+                             -> subscriptionFee negatif (-500) dikirim via API (bypass form UI) ->
+                                422; subscriptionRenewalDate sebelum subscriptionCommenceDate -> 422;
+                                kontrol positif fee valid & tanggal berurutan -> 200.
+                             HASIL: lolos penuh (4/4 check), tidak ada bug baru -- modul ini
+                             menegakkan aturan bisnis dgn benar di jalur ESS jg (konsisten dgn
+                             Admin-side).
+
+  RUN COMMAND:
+    npx playwright test tests/my-info/records/TC-MYINFO-MEMBERSHIP-02-Verify-Membership-Business-Rule-Negative-Subscription-Fee-And-Renewal-Before-Commence.spec.ts --project=chromium --workers=1
+
+================================================================================
   RINGKASAN
 ================================================================================
 
-  Total TC         : 21 (PD 3, JOB 1, CONTACT 1, EMERGENCY 1, DEPENDENT 1,
-                     MEMBERSHIP 1, ATTACHMENT 2, PHOTO 1, IDOR 1, IMMIGRATION 3,
-                     QUALIFICATION 2, API 1, CSRF 1, MUT 1, PRIVESC 1)
-  PASSED           : 11
+  Total TC         : 25 (PD 3, JOB 2, CONTACT 2, EMERGENCY 1, DEPENDENT 1,
+                     MEMBERSHIP 2, ATTACHMENT 2, PHOTO 1, IDOR 1, IMMIGRATION 3,
+                     QUALIFICATION 3, API 1, CSRF 1, MUT 1, PRIVESC 1)
+  PASSED           : 15
   FAILED (BUG, sengaja) : 10
     -> TC-MYINFO-PD-02 (BG-420, High, field terkunci Personal Details bisa
        diubah karyawan lewat API)
@@ -506,8 +593,12 @@ LEGEND SIMBOL SKENARIO (docs/Test-Case-Taxonomy.txt)
   Sweep halaman (TC-SWEEP-PAGE/HDR/VIEW/A11Y/XBROWSER/ROLE-01) mencakup 10 tab
     My Info sejak 17 Nov 2026 (lihat docs/TC-Sweep.txt).
   BELUM DICAKUP (backlog): Languages & License via UI (unit lain, bukan batch
-    ini); U108/U109/U110/U112/U113/U114/U115/U116 sisa GAP taksonomi (batch
-    terpisah).
+    ini); kode 1.6 (search/filter/sort) di U112/U113/U114/U115 TETAP GAP
+    STRUKTURAL by-design (halaman memang tidak punya search/filter/sort apa
+    pun, dikonfirmasi live & didokumentasikan via finding di TC-MYINFO-JOB-02
+    & TC-MYINFO-QUALIFICATION-03) -- SEMUA 8 unit batch 2 (U108/U109/U110/
+    U112/U113/U114/U115/U116) TUNTAS/STRUKTURAL per 1 Des 2026, My Info
+    mencapai ceiling (99.13%, 4 sel GAP struktural).
 
   RUN COMMAND (semua TC My Info):
     npx playwright test tests/my-info --project=chromium --workers=1
