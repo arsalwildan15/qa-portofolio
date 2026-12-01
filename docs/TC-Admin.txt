@@ -2252,7 +2252,7 @@ LEGEND SIMBOL SKENARIO
                                 yang sama).
 
 ================================================================================
-  TEST CASES: CONFIGURATION - SOCIAL MEDIA AUTHENTICATION (5 TC) [VALIDATE-ONLY]
+  TEST CASES: CONFIGURATION - SOCIAL MEDIA AUTHENTICATION (6 TC)
 ================================================================================
 
  1   TC-ADMIN-SOCIALAUTH-01   [DONE]   TC-ADMIN-SOCIALAUTH-01-Verify-List-Loads.spec.ts
@@ -2289,6 +2289,42 @@ LEGEND SIMBOL SKENARIO
                              [UI VERIFICATION]
                              -> Verify pesan "Should not exceed 40 characters"
                                 muncul on-blur.
+
+ 6   TC-ADMIN-SOCIALAUTH-06   [DONE]   TC-ADMIN-SOCIALAUTH-06-Verify-Feedback-DoubleSubmit-Concurrency-MassAssignment-CSRF-SSRF-And-Injection-Sweep.spec.ts
+                             (+)(-)(B)(!)(S)(A) Sweep: Feedback, Double-Submit,
+                             Navigasi, Sesi, Konkurensi, Mass Assignment, CSRF,
+                             SSRF, Injection -- provider yg dibuat LANGSUNG
+                             aktif di halaman login PUBLIK (status=true selalu),
+                             jadi SEMUA mutasi lewat page.request
+                             (create+verify+delete dlm hitungan milidetik,
+                             BUKAN siklus UI lambat), KECUALI 1 siklus UI Save
+                             asli (verifikasi toast 1.8) diikuti DELETE API
+                             SEGERA; provider dikonfirmasi balik ke 0 di akhir
+                             (PRINT tiap run) -> create/update/delete lengkap
+                             (1.1-C/1.1-U/1.1-D); clientId konsisten POST==PUT==
+                             GET (1.4 relasi); kombinasi clientId/clientSecret
+                             pendek/panjang (1.2); duplicate Name (2.3);
+                             boundary Name PERSIS 40/41 karakter (3.1); emoji
+                             DITOLAK tapi aksen Latin DITERIMA (4.1); SQLi
+                             tersimpan aman (5.1-SQLi); [LIHAT BUG] Provider URL
+                             TIDAK divalidasi format SAMA SEKALI (2.2) DAN
+                             menerima alamat metadata cloud (5.1-SSRF); double-
+                             submit Name beda vs Name sama (4.2); Cancel form
+                             (4.3); sesi terputus (4.5); konkurensi 2 provider
+                             berbeda (4.7); DELETE id tak-ada -> 200 non-obvious
+                             (4.8); mass assignment (5.2-MassAssign); CSRF
+                             Origin header (5.4); rate limiting tidak ada (5.5,
+                             finding, risiko lebih tinggi krn langsung live di
+                             login publik); tipe salah (6.5); idempotent DELETE
+                             2x (6.7); konsistensi struktur error (8.4).
+                             [API VERIFICATION]
+                             -> 29/31 check lolos. SENGAJA FAILED (2 check, 1
+                                root cause): BG-525 -- Provider URL menerima
+                                string bukan URL ("not-a-url-at-all") DAN
+                                alamat metadata cloud (169.254.169.254) KEDUANYA
+                                tanpa validasi apa pun, pola sama dgn BG-517/
+                                BG-521/BG-524 -- risiko lebih tinggi krn langsung
+                                tampil di halaman login SEMUA pengguna demo.
 
 ================================================================================
   TEST CASES: CONFIGURATION - OAUTH CLIENT (6 TC)
