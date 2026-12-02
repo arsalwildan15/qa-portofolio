@@ -910,6 +910,95 @@ No.  Test Case ID   Status   Skenario / Deskripsi
                              identik tersimpan (BUG BG-456, Low, pola sama dgn
                              BG-205/BG-427/BG-446).
 
+ R8  TC-LEAVE-HOLIDAY-02  [DONE]  tests/leave/configure/TC-LEAVE-HOLIDAY-02-Verify-Two-Admin-Sessions-Editing-The-Same-Holiday-Concurrently.spec.ts
+                             (!) 4.7   [U053]
+                             -> 2 sesi Admin BERBEDA (bukan 1 sesi 2 request) PUT
+                                holiday yg SAMA scr paralel dgn Name berbeda.
+                             HASIL: lolos penuh -- keduanya 200, state akhir SATU
+                             nilai deterministik (last-write-wins, tanpa conflict
+                             detection, pola sama dgn TC-ADMIN-USER-13), bukan bug.
+
+ R9  TC-LEAVE-TYPES-01  [DONE]  tests/leave/configure/TC-LEAVE-TYPES-01-Verify-Valid-Variations-Entitlement-Relation-Format-Validation-Soft-Delete-And-Stored-XSS.spec.ts
+                             (+) 1.2 1.4 | (-) 2.2 | (!) 4.8 | (S) 5.1-XSS-Stored
+                             [U051]
+                             -> situational=true/false lewat UI; Leave Type baru
+                                muncul di GET leave-types (sumber dropdown lintas
+                                modul); situational bertipe salah (string/angka) via
+                                API bypass radio -> bukan 5xx; DELETE -> soft delete
+                                (hilang dari list, detail GET by id masih deleted:true);
+                                nama XSS tersimpan & tampil sbg teks di daftar.
+                             HASIL: lolos penuh.
+
+ R10 TC-LEAVE-ENT-03  [DONE]  tests/leave/entitlements/TC-LEAVE-ENT-03-Verify-Employee-Entitlements-Search-Add-Feedback-Double-Submit-Navigation-Session-CSRF-And-Rate-Limit.spec.ts
+                             (+) 1.6 1.8 | (-) 2.1 | (B) 3.4 | (!) 4.2 4.3 4.5 |
+                             (S) 5.4 5.5 5.9 | 8.4   [U046]
+                             -> Search tanpa Employee Name -> "Required" client-side
+                                tanpa GET; search by employee + leave type/periode
+                                menyaring benar; Add Entitlement lewat tombol "Add"
+                                halaman ini -> toast sukses; klik ganda Save -> tetap
+                                1 entitlement; navigasi balik/sesi habis sblm Save ->
+                                tidak tercipta; situs lain (CSRF) -> cookie tidak ikut;
+                                6 POST paralel -> akumulatif konsisten (18, bukan hilang).
+                             HASIL: lolos penuh. Finding: tanpa rate limit & tanpa
+                             cap atas utk akumulasi entitlement (bukan bug keamanan,
+                             butuh privilese Admin sendiri).
+
+ R11 TC-LEAVE-MYENT-01  [DONE -- BUG]  tests/leave/entitlements/TC-LEAVE-MYENT-01-Verify-My-Entitlements-And-Usage-Report-Read-Search-And-Non-Obvious-Behavior.spec.ts
+                             (+) 1.1-R 1.6 | (!) 4.8   [U047 U049]
+                             -> My Entitlements (list) hanya tampil kalau BENAR2 ada
+                                entitlement (kosong total kalau 0); Report SEBALIKNYA
+                                menampilkan SEMUA leave type termasuk yg sudah
+                                dihapus ("(Deleted)") dgn 0.00; Report butuh klik
+                                Generate (tidak auto-refresh), Leave Period diganti
+                                -> request baru dgn periode yg benar.
+                             HASIL: SENGAJA FAILED -- BUG BG-531 (Low): memilih Leave
+                             Period lalu Generate melempar banyak console error JS
+                             (vendor date-picker, onMouseMove/onMouseUp) -- fungsional
+                             Generate tetap benar, cacat JS murni.
+
+ R12 TC-LEAVE-ASSIGN-07  [DONE]  tests/leave/assign/TC-LEAVE-ASSIGN-07-Verify-Read-Back-Variations-Entitlement-Relation-Feedback-Boundaries-Edge-Cases-And-Injection.spec.ts
+                             (+) 1.1-R 1.2 1.4 1.8 | (-) 2.2 | (B) 3.1 3.2 | (!) 4.1
+                             4.2 4.3 4.5 | (S) 5.1-SQLi 5.2-MassAssign | (A) 6.7 | 8.4
+                             [U054]
+                             -> Assign lewat UI (Comments kosong/diisi) -> toast
+                                sukses, daysUsed Entitlement terpotong SEGERA, record
+                                terbaca via GET by id; fromDate rusak/Comments 1000
+                                karakter -> bukan 5xx; duration specify_time rentang
+                                terbalik/nol -> 422, valid 4 jam -> 0.5 hari; Comments
+                                Unicode/SQLi -> tersimpan aman; klik ganda Assign,
+                                navigasi balik, sesi habis, field id/status di body,
+                                retry POST identik -- semua tidak menghasilkan
+                                duplikat/kebocoran.
+                             HASIL: lolos penuh. Finding: dblclick native pada
+                             tombol Assign memicu jumlah POST yg TIDAK KONSISTEN (0/1/2
+                             teramati antar run) tapi TIDAK PERNAH tersimpan 2x
+                             (business rule overlap yg sama dgn 6.7 menolak yg kalah
+                             race) -- non-obvious, bukan bug.
+
+ R13 TC-LEAVE-APPLY-12  [DONE]  tests/leave/apply/TC-LEAVE-APPLY-12-Verify-Read-Back-Duration-Variation-State-Transition-Feedback-Boundaries-Edge-Cases-And-Mass-Assignment.spec.ts
+                             (+) 1.1-R 1.2 1.3 1.4 1.8 | (-) 2.2 2.5 | (B) 3.1 |
+                             (!) 4.1 4.2 4.3 4.4 4.5 | (S) 5.2-MassAssign 5.4 5.5 |
+                             (A) 6.7 | 8.4   [U043]
+                             -> Duration "Half Day - Afternoon" (variasi blm pernah
+                                diuji) + Comments; Apply Full Day -> toast, status
+                                "Pending Approval", saldo terpotong, terbaca via GET
+                                self; fromDate rusak/Comments panjang/Unicode -> aman;
+                                cancel request Cancelled lagi -> 400 "Performed action
+                                not allowed" (bukan 404/500), menu UI "Cancel Leave"
+                                sendiri hilang dari record terminal; 2 cancel paralel
+                                pd Pending yg sama -> tepat satu 200, lainnya 400;
+                                klik ganda Apply, navigasi balik, sesi habis, field
+                                id/status, situs lain (CSRF), 6 POST paralel, retry
+                                identik -- semua aman tanpa duplikat.
+                             HASIL: lolos penuh. Finding sama dgn R12 (dblclick Apply
+                             jg tidak konsisten jumlah POST, tapi tidak pernah 2x
+                             tersimpan).
+
+  RUN COMMAND (6 TC baru, 2 Des 2026 -- batch penutup taksonomi Apply/Assign/
+  Employee Entitlements/My Entitlements/My Leave Entitlements Report/Leave
+  Types/Holidays, lihat docs/Execution-Plan.md):
+    npx playwright test tests/leave/configure/TC-LEAVE-HOLIDAY-02-Verify-Two-Admin-Sessions-Editing-The-Same-Holiday-Concurrently.spec.ts tests/leave/configure/TC-LEAVE-TYPES-01-Verify-Valid-Variations-Entitlement-Relation-Format-Validation-Soft-Delete-And-Stored-XSS.spec.ts tests/leave/entitlements/TC-LEAVE-ENT-03-Verify-Employee-Entitlements-Search-Add-Feedback-Double-Submit-Navigation-Session-CSRF-And-Rate-Limit.spec.ts tests/leave/entitlements/TC-LEAVE-MYENT-01-Verify-My-Entitlements-And-Usage-Report-Read-Search-And-Non-Obvious-Behavior.spec.ts tests/leave/assign/TC-LEAVE-ASSIGN-07-Verify-Read-Back-Variations-Entitlement-Relation-Feedback-Boundaries-Edge-Cases-And-Injection.spec.ts tests/leave/apply/TC-LEAVE-APPLY-12-Verify-Read-Back-Duration-Variation-State-Transition-Feedback-Boundaries-Edge-Cases-And-Mass-Assignment.spec.ts --project=chromium --workers=1
+
   Terkait: TC-XMOD-07 (sesi habis saat Save, exception JS -- lihat docs/TC-XMOD.txt).
 
   RUN COMMAND (7 TC baru):
@@ -945,3 +1034,54 @@ No.  Test Case ID   Status   Skenario / Deskripsi
 
   RUN COMMAND (semua TC):
     npx playwright test tests/leave --project=chromium --workers=1
+
+================================================================================
+  RINGKASAN BATCH PENUTUP TAKSONOMI (2 Des 2026)
+================================================================================
+
+  Total TC         : 39 (33 lama + 6 TC baru: HOLIDAY-02, TYPES-01, ENT-03,
+                     MYENT-01, ASSIGN-07, APPLY-12)
+  PASSED           : 5 (3x run berturut-turut stabil masing-masing)
+  SENGAJA FAILED   : 1 (MYENT-01 -- BUG BG-531, console error JS murni,
+                     fungsional Generate tetap benar, 3x run konsisten gagal
+                     di check yg sama)
+  Unit taksonomi ditutup 0 GAP: U043 Apply (18 kode), U054 Assign Leave (15),
+    U046 Employee Entitlements (11), U047 My Entitlements (1), U049 My Leave
+    Entitlements and Usage Report (3), U051 Leave Types (5), U053 Holidays
+    (1) -- total 54 kode, Leave 82.4% -> 93.2%, Matrix TOTAL 97.1% -> 98.3%.
+  Sisa GAP Leave (34, TIDAK disentuh batch ini, di luar scope sesi): U003
+    Leave List (8), U044 My Leave (8), U045 Add Entitlements (10), U048
+    Leave Entitlements and Usage Report Admin-side (8).
+  Pelajaran tooling:
+    -> AssignLeavePage.submit()/pola serupa menunggu internal (cek dialog
+       override) sampai 8 detik sblm return -- toast sukses (hidup ~3-5
+       detik) BISA SUDAH HILANG saat baru dibaca sesudahnya; fix: pasang
+       listener toast SEBELUM memanggil submit(), baca teks begitu toast
+       muncul (konkuren dgn wait internal submit()), bukan sesudah.
+    -> dblclick() native pada tombol Save/Assign/Apply menghasilkan jumlah
+       POST klien yg TIDAK KONSISTEN antar run (0, 1, atau 2 teramati) --
+       assert pada STATE TERSIMPAN (daysUsed/saldo, tidak pernah 2x), bukan
+       pada jumlah percobaan request.
+    -> AssignLeavePage.fillDateRange()/ApplyLeavePage.fillDateRange() minta
+       tanggal dlm urutan "yyyy-dd-mm" (hari lalu bulan), BUKAN yyyy-mm-dd --
+       salah urutan menghasilkan tanggal real yg berbeda tanpa error apa pun
+       (mis. "2026-01-12" = 1 Desember, bukan 12 Januari).
+    -> Search employee via autocomplete (Employee Entitlements, Assign
+       Leave, Leave List) WAJIB pakai token unik per employee (bukan prefix
+       nama yg dipakai berulang lintas run) -- sesi lama suite ini
+       menumpuk banyak employee bernama sama, match pertama autocomplete
+       tidak terjamin punya employee sesi ini.
+    -> isoWeekday(n) dari n yg BERDEKATAN bisa collapse ke tanggal REAL yg
+       SAMA kalau beberapa n berturut jatuh di weekend (Sabtu+Minggu yg
+       berdekatan sama-sama digeser ke Senin yg sama) -- pilih offset yg
+       sudah dihitung manual jatuh di hari kerja, jangan deret polos (n,
+       n+1, n+2, ...).
+    -> Leave List (U003) bulk search (leave/employees/leave-requests dgn
+       filter empNumber+date range) mengembalikan total:0 utk employee yg
+       baru dibuat via API murni walau GET by id membuktikan record ADA --
+       endpoint list punya rule visibility baris sendiri (kemungkinan
+       onlyCurrent/subordinate scoping); 1.1-R lbh baik dibuktikan via GET
+       by id langsung kalau tujuan TC bukan menguji halaman list itu sendiri.
+
+  RUN COMMAND (6 TC baru, 2 Des 2026):
+    npx playwright test tests/leave/configure/TC-LEAVE-HOLIDAY-02-Verify-Two-Admin-Sessions-Editing-The-Same-Holiday-Concurrently.spec.ts tests/leave/configure/TC-LEAVE-TYPES-01-Verify-Valid-Variations-Entitlement-Relation-Format-Validation-Soft-Delete-And-Stored-XSS.spec.ts tests/leave/entitlements/TC-LEAVE-ENT-03-Verify-Employee-Entitlements-Search-Add-Feedback-Double-Submit-Navigation-Session-CSRF-And-Rate-Limit.spec.ts tests/leave/entitlements/TC-LEAVE-MYENT-01-Verify-My-Entitlements-And-Usage-Report-Read-Search-And-Non-Obvious-Behavior.spec.ts tests/leave/assign/TC-LEAVE-ASSIGN-07-Verify-Read-Back-Variations-Entitlement-Relation-Feedback-Boundaries-Edge-Cases-And-Injection.spec.ts tests/leave/apply/TC-LEAVE-APPLY-12-Verify-Read-Back-Duration-Variation-State-Transition-Feedback-Boundaries-Edge-Cases-And-Mass-Assignment.spec.ts --project=chromium --workers=1
