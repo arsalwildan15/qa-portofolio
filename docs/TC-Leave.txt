@@ -21,7 +21,9 @@ LEGEND SIMBOL SKENARIO
   (!)           = Unexpected / Edge Case
 
   FORMAT ID  : TC-LEAVE-<SECTION>-NN
-               (SECTION: APPLY, ASSIGN, LIST, APPROVAL, MY, ENT, IDOR)
+               (SECTION: APPLY, ASSIGN, LIST, APPROVAL, MY, ENT, IDOR,
+               MYENT, HOLIDAY, TYPES, REPORT, API, MUT, VALID, SECURITY,
+               CONFIG)
   FILE       : TC-LEAVE-<SECTION>-NN-Verify-Name-In-English.spec.ts
   FOLDER     : satu subfolder per area, tests/leave/<subfolder>/:
                TC-LEAVE-APPLY-*     -> tests/leave/apply/
@@ -33,17 +35,25 @@ LEGEND SIMBOL SKENARIO
                TC-LEAVE-APPROVAL-*  -> tests/leave/approval/
                TC-LEAVE-MY-*        -> tests/leave/my-leave/
                TC-LEAVE-ENT-*       -> tests/leave/entitlements/
+               TC-LEAVE-MYENT-*     -> tests/leave/entitlements/ (My
+                                       Entitlements + My Leave
+                                       Entitlements and Usage Report, sisi
+                                       ESS, ditaruh di entitlements/ sesuai
+                                       tema yg sama)
+               TC-LEAVE-REPORT-*    -> tests/leave/reports/ (Leave
+                                       Entitlements and Usage Report,
+                                       Admin-side, U048 -- folder terpisah
+                                       dari entitlements/ krn ini murni
+                                       laporan Admin, bukan form
+                                       create/edit)
+               TC-LEAVE-HOLIDAY-*, TC-LEAVE-TYPES-*, TC-LEAVE-CONFIG-01
+                                    -> tests/leave/configure/
+               TC-LEAVE-API-01, TC-LEAVE-MUT-01, TC-LEAVE-VALID-01,
+               TC-LEAVE-SECURITY-01 -> tests/leave/security/
 
-  CAKUPAN SAAT INI: 21 TC. 16 TC lama (Apply/Assign/Leave List/IDOR, akun
-  Admin tunggal) + 5 TC lapis 1 Fase 2 (P2.3, 2026-11-15) yang memakai akun
-  ESS sungguhan (createEssAccount + loginAs, infrastruktur Fase 1):
-  APPROVAL-01..03, MY-01, ENT-01.
-
-  BELUM DICAKUP (backlog P2.3 di docs/Execution-Plan.md): Half Day/Specify
-  Time, efek Holiday, overlap, tanggal lampau, Unicode/RTL, double-click/
-  refresh/koneksi putus di Apply, approval per-hari multi-day, filter/
-  pagination Leave List, Entitlement upsert/edit/delete/boundary, Reports,
-  Configure (Leave Type/Holiday/Period/Work Week -- R6, perlu persetujuan).
+  CAKUPAN SAAT INI: 43 TC. Lihat RINGKASAN BATCH PENUTUP TAKSONOMI KEDUA
+  (2 Des 2026) di bawah -- MODUL LEAVE CEILING 100% (semua 13 unit U003/
+  U043-U054 0 GAP, tidak ada unit Leave lain yg tersisa).
 
 ================================================================================
   FUNGSI & IMPACT MODUL, LEAVE
@@ -993,6 +1003,182 @@ No.  Test Case ID   Status   Skenario / Deskripsi
                              HASIL: lolos penuh. Finding sama dgn R12 (dblclick Apply
                              jg tidak konsisten jumlah POST, tapi tidak pernah 2x
                              tersimpan).
+
+ R14 TC-LEAVE-LIST-04  [DONE -- BUG]  tests/leave/leave-list/TC-LEAVE-LIST-04-Verify-Format-Boundaries-Unusual-Input-Race-And-Injection.spec.ts
+                             (-) 2.2 2.8 | (B) 3.4 | (!) 4.1 4.4 4.8 |
+                             (S) 5.1-SQLi 5.1-XSS-Reflected   [U003]
+                             -> fromDate rusak/rentang terbalik -> 422 (bukan
+                                500); Employee Name diisi Arab/CJK/SQLi/XSS
+                                via UI sungguhan -> aman ("No Records Found",
+                                tidak tereksekusi); PUT Reject TANPA field
+                                alasan apa pun -> diterima, status "Rejected"
+                                (tidak ada form alasan Reject di UI manapun);
+                                APPROVE & REJECT paralel pd record Pending yg
+                                sama -> tepat satu 200, status akhir
+                                deterministik tunggal; GET tanpa statuses[]
+                                sama sekali -> 200 TAPI data KOSONG (bukan
+                                "semua status" spt diduga semula).
+                             HASIL: SENGAJA FAILED -- Employee Name diisi SATU
+                             emoji astral -> 500 "Unexpected Error Occurred"
+                             (BUG BARU BG-533, instans ke-8 pola charset DB
+                             utf8 bukan utf8mb4, sama dgn BG-494/496/501/505/
+                             506/523/530), autocomplete macet permanen di
+                             "Searching....".
+
+ R15 TC-LEAVE-MY-02  [DONE]  tests/leave/my-leave/TC-LEAVE-MY-02-Verify-Format-Boundaries-Unicode-Race-Default-Status-And-Injection.spec.ts
+                             (-) 2.2 | (B) 3.1 3.4 | (!) 4.1 4.4 4.8 |
+                             (S) 5.1-SQLi 5.1-XSS-Reflected   [U044]
+                             -> My Leave List TIDAK punya field teks bebas
+                                apa pun (self-view murni, tanpa Employee
+                                Name) -- SQLi/XSS diuji via query param
+                                leaveTypeId/fromDate (bukan search box);
+                                Comment PERSIS 234 TIDAK relevan (percobaan
+                                pertama pakai tanggal berurutan polos yg
+                                kolisi, disalahartikan sbg batas -- diperbaiki
+                                dgn isoWeekday(offset) unik tiap percobaan),
+                                batas ASLI = 255 karakter (200), 256 -> 422;
+                                Comment Arab/CJK & emoji astral TUNGGAL
+                                keduanya AMAN (200) -- kontras eksplisit dgn
+                                BG-533 (Employee Name search Leave List yg
+                                500 utk emoji sama, kolom DB berbeda); 2x
+                                CANCEL paralel pd request Pending sendiri yg
+                                sama -> tepat satu 200; GET self list TANPA
+                                statuses[] -> SEMUA status muncul, KONTRAS
+                                dgn endpoint Admin plural (TC-LEAVE-LIST-04)
+                                yg sebaliknya kosong tanpa statuses[].
+                             HASIL: lolos penuh (13/13).
+
+ R16 TC-LEAVE-ENT-04  [DONE]  tests/leave/entitlements/TC-LEAVE-ENT-04-Verify-Add-Entitlements-Search-Feedback-Double-Submit-Navigation-Session-CSRF-And-Rate-Limit.spec.ts
+                             (+) 1.6 1.8 | (-) 2.1 | (B) 3.4 | (!) 4.2 4.3 4.5 |
+                             (S) 5.4 5.5 | 8.4   [U045]
+                             -> diuji via navigasi LANGSUNG ke
+                                addLeaveEntitlement (bukan lewat tombol "Add"
+                                Employee Entitlements spt TC-LEAVE-ENT-03);
+                                radio "Add to: Individual Employee/Multiple
+                                Employees" ditemukan (belum pernah diuji,
+                                default Individual); autocomplete token unik
+                                -> hanya opsi cocok; Save tanpa 3 field wajib
+                                -> "Required" x3, tanpa POST; Leave Period
+                                2020 (API) -> entitlement periode ITU, tidak
+                                bocor ke query periode sekarang; klik ganda
+                                Save -> TIDAK PERNAH 16/duplikat (dblclick
+                                native menghasilkan jumlah POST tidak
+                                konsisten, pola sama ASSIGN-07/APPLY-12);
+                                navigasi balik/sesi habis/CSRF -> entitlement
+                                tidak tercipta; 6 POST paralel -> tanpa rate
+                                limit (finding, sama ENT-03).
+                             HASIL: lolos penuh (12/12), 3x run berturut-turut
+                             stabil (1 run percobaan sempat flake krn timing
+                             clearCookies() vs klik pada demo publik --
+                             diperbaiki dgn settle 300ms + verifikasi cookie
+                             benar2 kosong sblm klik, 3x run sesudahnya bersih).
+
+ R17 TC-LEAVE-REPORT-01  [DONE -- BUG]  tests/leave/reports/TC-LEAVE-REPORT-01-Verify-Leave-Entitlements-And-Usage-Report-Read-Search-Boundaries-Non-Obvious-Behavior-And-Injection.spec.ts
+                             (+) 1.1-R 1.6 | (-) 2.2 | (B) 3.4 | (!) 4.1 4.8 |
+                             (S) 5.1-SQLi 5.1-XSS-Reflected   [U048]
+                             -> halaman py 2 mode radio "Generate For": "Leave
+                                Type" (leaveTypeId WAJIB, 1 row per employee)
+                                & "Employee" (empNumber, leaveTypeId/
+                                includeEmployees malah DITOLAK, SELALU
+                                kembalikan SEMUA 11 leave type termasuk 0.00 --
+                                pola sama TC-LEAVE-MYENT-01 sisi ESS) -- dua
+                                sumbu scoping BERLAWANAN di balik 1 toggle,
+                                non-obvious; fromDate rusak/SQLi/XSS di query
+                                param -> 422 bersih di kedua mode; Leave
+                                Period 2020 (API) -> entitlement periode ITU
+                                saja.
+                             HASIL: SENGAJA FAILED -- Employee Name mode
+                             "Employee" diisi SATU emoji astral -> 500,
+                             KONFIRMASI ULANG BG-533 (endpoint pim/employees
+                             IDENTIK dgn Leave List, BUKAN bug baru, krn
+                             endpoint backend-nya sama persis -- beda dgn
+                             pola 4 varian upload file BG-462/463/464 yg
+                             memang 4 URL berbeda).
+
+  RUN COMMAND (4 TC baru, batch penutup taksonomi kedua Leave -- Leave List/
+  My Leave/Add Entitlements/Leave Entitlements and Usage Report Admin-side,
+  2 Des 2026, lihat docs/Execution-Plan.md):
+    npx playwright test tests/leave/leave-list/TC-LEAVE-LIST-04-Verify-Format-Boundaries-Unusual-Input-Race-And-Injection.spec.ts tests/leave/my-leave/TC-LEAVE-MY-02-Verify-Format-Boundaries-Unicode-Race-Default-Status-And-Injection.spec.ts tests/leave/entitlements/TC-LEAVE-ENT-04-Verify-Add-Entitlements-Search-Feedback-Double-Submit-Navigation-Session-CSRF-And-Rate-Limit.spec.ts tests/leave/reports/TC-LEAVE-REPORT-01-Verify-Leave-Entitlements-And-Usage-Report-Read-Search-Boundaries-Non-Obvious-Behavior-And-Injection.spec.ts --project=chromium --workers=1
+
+================================================================================
+  RINGKASAN BATCH PENUTUP TAKSONOMI KEDUA -- MODUL LEAVE CEILING (2 Des 2026)
+================================================================================
+
+  Total TC         : 43 (39 lama + 4 TC baru: LIST-04, MY-02, ENT-04, REPORT-01)
+  PASSED           : 2 (MY-02, ENT-04 -- 3x run berturut-turut stabil
+                     masing-masing)
+  SENGAJA FAILED   : 2 (LIST-04 -- BUG BARU BG-533; REPORT-01 -- konfirmasi
+                     ulang BG-533 pd endpoint yg SAMA, bukan bug baru;
+                     keduanya 3x run konsisten gagal di check yg sama)
+  Unit taksonomi ditutup 0 GAP: U003 Leave List (8 kode), U044 My Leave (8),
+    U045 Add Entitlements (10), U048 Leave Entitlements and Usage Report
+    Admin-side (8) -- total 34 kode. **SEMUA 13 UNIT LEAVE (U003/U043-U054)
+    KINI 0 GAP -- MODUL LEAVE CEILING 100%.** Leave 93.2% -> 100.0%,
+    Matrix TOTAL 98.3% -> 99.0%.
+  BUG BARU: BG-533 (Medium) -- Employee Name autocomplete (endpoint
+    pim/employees?nameOrId=, dipakai Leave List DAN Leave Entitlements and
+    Usage Report mode "Employee", DAN kemungkinan Add Entitlements/Assign
+    Leave jg memakai komponen yg sama) menerima SATU emoji astral -> 500
+    "Unexpected Error Occurred", autocomplete macet permanen di
+    "Searching....". Instans ke-8 pola charset kolom DB utf8 (bukan
+    utf8mb4) yg SAMA dgn BG-494 (Time Reports)/BG-496 (Time Projects)/
+    BG-501 (Time Attendance)/BG-505 (Time Attendance Employee Records)/
+    BG-506 (Time My Timesheet)/BG-523 (Admin Language Packages)/BG-530
+    (Directory) -- SATU bug id dipakai utk KEDUA unit (U003 & U048) krn
+    endpoint backend-nya PERSIS SAMA (bukan 2 URL berbeda spt pola 4
+    varian upload file BG-462/463/464).
+  Pelajaran tooling (ditemukan & diperbaiki sesi ini):
+    -> Binary-search batas panjang field DENGAN tanggal berurutan polos
+       (plusDays(base, n) sederhana) bisa kolisi tanggal antar iterasi ->
+       400 "Overlapping Leave Request Found" DISALAHARTIKAN sbg batas
+       panjang field (TC-LEAVE-MY-02: awalnya terbaca 234, ternyata kolisi
+       tanggal, batas ASLI 255 stlh diperbaiki pakai isoWeekday(offset)
+       unik berjarak +3 tiap percobaan).
+    -> dblclick() native pada tombol Save Add Entitlements (pola sama
+       ASSIGN-07/APPLY-12/ENT-03) jg menghasilkan jumlah POST yg TIDAK
+       KONSISTEN (0 diamati di 2 run berturut-turut sesi ini) -- assertion
+       HARUS di state tersimpan (tidak pernah 16/duplikat), bukan
+       postCount===1.
+    -> clearCookies() lalu klik LANGSUNG tanpa settle sempat race 1x dari
+       beberapa percobaan (entitlement tetap tercipta meski sesi "sudah"
+       dihapus) pada demo publik yg kadang lambat -- diperbaiki dgn settle
+       300ms + verifikasi ulang cookies benar2 kosong sblm klik, 3x run
+       berturut-turut sesudahnya bersih (bukan bug app yg reproducible
+       scr independen dari timing test harness).
+    -> Endpoint GET leave/employees/leave-requests (Admin, plural) TANPA
+       statuses[] sama sekali -> 200 TAPI data KOSONG; endpoint GET
+       leave/leave-requests (Self/ESS, singular) TANPA statuses[] ->
+       SEBALIKNYA mengembalikan SEMUA status -- dua endpoint Leave yg
+       bentuk query-nya mirip berperilaku BERLAWANAN scr default.
+    -> Mode "Employee" Leave Entitlements and Usage Report Admin-side
+       pakai param "empNumber" (BUKAN "employeeId"), TANPA
+       includeEmployees sama sekali (keduanya ditolak 422 kalau
+       disertakan) -- berbeda kontrak dari mode "Leave Type" yg
+       mewajibkan leaveTypeId+includeEmployees.
+  Noise Bug-List: 6 baris dari iterasi pengembangan (BG-534..BG-539 --
+    script bug probe sementara, assertion yg keliru sblm diperbaiki,
+    DAN 1 flake timing clearCookies yg tidak reproduce lagi stlh diperbaiki)
+    diarsipkan ke sheet Archive sblm commit, tidak ada duplikat BG-533
+    (Script Test Case sama tiap retest, reporter menimpa row yg sama utk
+    kegagalan yg IDENTIK -- baris baru hanya muncul kalau check YG GAGAL
+    berbeda antar run, makanya 6 baris berbeda-beda muncul selama
+    pengembangan sblm tiap TC stabil).
+  Rebuild matrix FINAL (val[0] langsung dari matrix.json, PRINT):
+    **U003=0 GAP, U044=0 GAP, U045=0 GAP, U048=0 GAP (SEMUA 4 UNIT TUNTAS)**.
+  VERIFIKASI REGRESI (PRINT, bukan klaim): U043/U054/U046/U047/U049/U051/
+    U053/U050/U052 (9 unit Leave lain) TETAP 0 GAP -- SEMUA 13 UNIT LEAVE
+    KINI 0 GAP, CEILING SEPENUHNYA TERCAPAI, TIDAK ADA UNIT LEAVE LAIN YG
+    TERSISA. DAN Admin (TETAP 2 GAP struktural U035 LDAP) DAN My Info
+    (TETAP 4 GAP struktural U112-115) DAN PIM (TETAP 22 GAP) DAN
+    Performance (TETAP 8 GAP) DAN Maintenance (TETAP 11 GAP) DAN
+    Buzz/Claim/Dashboard/Directory/Recruitment/Sidebar/Time (TETAP 0 GAP)
+    -- NOL REGRESI DI MANA PUN. Matrix TOTAL 98.3% -> 99.0% (4599
+    COVERED/47 GAP/3093 N/A dari 7739 sel). check_docs.py PROBLEMS 0.
+  NEXT ACTION: MODUL LEAVE SELESAI SEPENUHNYA (ceiling, 13/13 unit 0 GAP) --
+    JANGAN kembali ke Leave. Rebuild matrix GLOBAL di sesi berikutnya utk
+    tentukan modul terendah baru pasti (kandidat: Maintenance 88.7%, PIM
+    97.6%, Performance 98.1% -- JANGAN percaya angka ini tanpa verifikasi
+    ulang).
 
   RUN COMMAND (6 TC baru, 2 Des 2026 -- batch penutup taksonomi Apply/Assign/
   Employee Entitlements/My Entitlements/My Leave Entitlements Report/Leave
