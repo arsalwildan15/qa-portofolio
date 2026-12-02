@@ -1,0 +1,97 @@
+================================================================================
+  DAFTAR TEST CASE, DIRECTORY
+  Modul    : Directory (U009)
+  Target   : https://opensource-demo.orangehrmlive.com/web/index.php/directory/viewDirectory
+  Engineer : Arsal Wildan Naviaddin, QA Engineer
+  Project  : qa-portofolio
+================================================================================
+
+LEGEND STATUS
+  [DONE]        = Test case selesai & script berjalan
+  [TODO]        = Belum dibuat
+  [DONE -- BUG] = Selesai & SENGAJA FAILED utk mendokumentasikan bug
+
+LEGEND SIMBOL SKENARIO (docs/Test-Case-Taxonomy.txt)
+  (+) Positive  (-) Negative  (B) Boundary  (!) Edge Case  (S) Security  (A) API
+  Tiap entri mencantumkan KODE item taksonomi yg diverifikasi; tiap check di
+  script diberi label kode tsb.
+
+  FORMAT ID  : TC-DIRECTORY-NN
+  FILE       : TC-DIRECTORY-NN-Verify-Name-In-English.spec.ts
+  FOLDER     : tests/directory/search/
+
+================================================================================
+  FUNGSI & PERILAKU YANG DIBUKTIKAN LIVE (2 Des 2026)
+================================================================================
+
+  Directory adalah fitur sidebar read-only (employee directory): halaman
+  pencarian/listing karyawan publik dgn filter Employee Name (autocomplete,
+  param nameOrId), Job Title (select, param jobTitleId) dan Location (select,
+  param locationId). Traits unitRegistry: trash=0/pencil=0 -- TIDAK ADA aksi
+  create/edit/delete apa pun di unit ini, murni pencarian.
+
+  Endpoint tunggal : GET /api/v2/directory/employees (unitApiRegistry.ts,
+                      paged=true, sorted=false)
+  Filter panel UI   : tersembunyi di balik tombol chevron
+                      (.oxd-table-filter-header-options button) sampai
+                      di-klik -- TIDAK langsung terlihat saat halaman dibuka.
+
+  Perilaku yg dikonfirmasi LIVE via Playwright MCP sebelum menulis TC:
+    - Param asing/sortField tak dikenal/tipe salah -> 422 "Invalid Parameter"
+      konsisten, sama dgn pola search-page lain (U011/U075).
+    - nameOrId menerima payload SQLi/wildcard SQL ("%_*") dgn aman -> 200,
+      hasil kosong wajar, tidak ada DB error leak atau bypass.
+    - limit=0 diperlakukan server sbg "tanpa batas" (mengembalikan SEMUA
+      record, bukan 0) -- beda dari limit=14 yg benar2 dibatasi 14 record.
+      Non-obvious tapi konsisten, didokumentasikan sbg known behavior.
+    - nameOrId Arab/CJK (BMP) aman (200), TAPI emoji astral (4-byte UTF-8)
+      -> 500 (BUG BG-530, lihat di bawah).
+    - Payload XSS via search box (UI sungguhan, bukan hanya query param)
+      tidak tereksekusi & tidak tersuntik ke DOM.
+
+================================================================================
+  DAFTAR TEST CASE
+================================================================================
+
+ 1   TC-DIRECTORY-01  [DONE -- BUG]  TC-DIRECTORY-01-Verify-Search-Negative-Param-Injection-And-Non-Obvious-Limit-Behavior.spec.ts
+                       (!) 4.1 4.8 | (S) 5.1-SQLi 5.1-XSS-Reflected | (A) 6.5
+                       Verify Directory Search: Negative Param, Injection,
+                       Unusual Characters And Non-Obvious Limit Behavior
+                       -> Menutup 5 kode GAP TERAKHIR U009 Directory.
+                       [API VERIFICATION]
+                       -> 6.5 GET directory/employees dgn param asing,
+                          sortField tak dikenal, limit bertipe string non-
+                          numerik -> 422 ditolak di ketiganya.
+                       -> 5.1-SQLi nameOrId=' OR '1'='1 -> 200, hasil kosong,
+                          tidak ada DB error/bypass.
+                       -> 4.8 limit=0 -> mengembalikan SEMUA record
+                          (count === meta.total), BUKAN 0 record, diverifikasi
+                          2x call berturut-turut (masing2 call diverifikasi
+                          sendiri thd meta.total-nya sendiri, krn demo publik
+                          bisa bergeser 1-2 record antar call akibat pemakai
+                          lain); kontras limit=14 benar2 dibatasi 14 record.
+                       -> 4.1 nameOrId unicode Arab/CJK (BMP) & wildcard SQL
+                          ("%_*") -> 200, tidak crash, wildcard TIDAK
+                          dieksekusi sbg wildcard DB.
+                       [SENGAJA FAILED, BUG BG-530] 4.1 nameOrId emoji astral
+                       ("🎉") -> SEHARUSNYA 200 (konsisten dgn Arab/CJK).
+                       STATUS AKTUAL: 500 "Unexpected Error Occurred",
+                       diverifikasi 2x call sequential sblm ditulis sbg bug --
+                       instans ke-7 pola charset kolom DB utf8 (bukan
+                       utf8mb4) yg sama dgn BG-494/496/501/505/506/523, kini
+                       terkonfirmasi juga di endpoint Directory.
+                       [UI VERIFICATION, via search box Employee Name
+                       sungguhan bukan hanya query param]
+                       -> 5.1-XSS-Reflected payload <img onerror> diketik ke
+                          box lalu klik Search -> request nyata yg terkirim
+                          GET directory/employees?nameOrId=<payload mentah>
+                          (dikonfirmasi page.on('request')), tidak pernah
+                          tereksekusi, tidak ada elemen tersuntik ke DOM.
+                       -> 4.1 unicode/zero-width-space di box yg sama -> body
+                          tetap visible, tidak crash.
+                       HASIL 2 Des 2026: 14/15 check lolos (3x run berturut-
+                       turut stabil), 1 SENGAJA FAILED (BG-530). MENUTUP U009
+                       Directory SEPENUHNYA (0 GAP, 100%).
+
+  RUN COMMAND:
+    npx playwright test tests/directory --project=chromium --workers=1

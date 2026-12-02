@@ -8,7 +8,7 @@ Scope: the 12 sidebar modules (Admin, PIM, Leave, Time, Recruitment, My Info, Pe
 | Buzz | 58 | 0 | 13 | 100.0% |
 | Claim | 310 | 0 | 187 | 100.0% |
 | Dashboard | 36 | 0 | 106 | 100.0% |
-| Directory | 21 | 5 | 45 | 80.8% |
+| Directory | 26 | 0 | 45 | 100.0% |
 | Leave | 411 | 88 | 424 | 82.4% |
 | Maintenance | 86 | 11 | 116 | 88.7% |
 | My Info | 458 | 4 | 319 | 99.1% |
@@ -17,7 +17,7 @@ Scope: the 12 sidebar modules (Admin, PIM, Leave, Time, Recruitment, My Info, Pe
 | Recruitment | 216 | 0 | 68 | 100.0% |
 | Sidebar | 17 | 0 | 54 | 100.0% |
 | Time | 482 | 0 | 370 | 100.0% |
-| **Total** | **4506** | **140** | **3093** | **97.0%** |
+| **Total** | **4511** | **135** | **3093** | **97.1%** |
 
 Weak TCs (not counted as coverage): 23 -- see the xlsx sheet "Weak TCs".
 
@@ -38,22 +38,22 @@ Weak TCs (not counted as coverage): 23 -- see the xlsx sheet "Weak TCs".
 | 3.1 | Panjang karakter field | 5 |
 | 3.2 | Nilai numerik | 1 |
 | 3.4 | Tanggal | 5 |
-| 4.1 | Karakter tidak biasa (unicode/emoji/RTL/whitespace) | 9 |
+| 4.1 | Karakter tidak biasa (unicode/emoji/RTL/whitespace) | 8 |
 | 4.2 | Aksi ganda/cepat (double submit) | 6 |
 | 4.3 | Navigasi tidak biasa (back/refresh/tab baru) | 4 |
 | 4.4 | Race condition | 4 |
 | 4.5 | Session/koneksi terputus | 6 |
 | 4.7 | Konkurensi multi-user edit | 1 |
-| 4.8 | Behavior non-obvious terdokumentasi | 7 |
-| 5.1-SQLi | SQL Injection | 10 |
+| 4.8 | Behavior non-obvious terdokumentasi | 6 |
+| 5.1-SQLi | SQL Injection | 9 |
 | 5.1-XSS-Stored | Stored XSS | 4 |
-| 5.1-XSS-Reflected | Reflected XSS | 7 |
+| 5.1-XSS-Reflected | Reflected XSS | 6 |
 | 5.1-SSRF | SSRF | 1 |
 | 5.2-MassAssign | Mass assignment | 2 |
 | 5.4 | CSRF | 5 |
 | 5.5 | Rate limit / brute force / spam | 3 |
 | 5.9 | Business logic abuse | 1 |
 | 6.3 | Request method salah (405) | 1 |
-| 6.5 | Parameter negatif (tipe salah/extra/null) | 2 |
+| 6.5 | Parameter negatif (tipe salah/extra/null) | 1 |
 | 6.7 | Idempotency | 2 |
 | 8.4 | Konsistensi pesan | 4 |

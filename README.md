@@ -209,9 +209,10 @@ If targeting a different environment for a local run, set these in `.env` (copie
 | My Info | 25 | [docs/TC-MyInfo.txt](docs/TC-MyInfo.txt) |
 | Dashboard | 3 | [docs/TC-Dashboard.txt](docs/TC-Dashboard.txt) |
 | Maintenance | 4 | [docs/TC-Maintenance.txt](docs/TC-Maintenance.txt) |
+| Directory | 1 | [docs/TC-Directory.txt](docs/TC-Directory.txt) |
 | Sidebar Search | 3 | [docs/TC-SidebarSearch.txt](docs/TC-SidebarSearch.txt) |
 | Sweep, all menus (data-driven) | 11 | [docs/TC-Sweep.txt](docs/TC-Sweep.txt) |
-| **Total** | **715** | (+3 multi-role infrastructure smoke tests in `tests/_global/infra/`) |
+| **Total** | **716** | (+3 multi-role infrastructure smoke tests in `tests/_global/infra/`) |
 
 **Approach highlights:**
 - **Multi-role testing:** the public demo ships only one Admin login, so `tests/_global/infra/` + `src/utils/` (`createEssAccount`, `createSecondAdmin`, `assignSupervisor`, `loginAs`) spin up real accounts on the fly. Performance, Claim, Leave and Time are all tested across roles: an ESS user submits, an Admin approves/rejects in a separate browser context, and each test confirms the ESS user can't self-approve via the API.
@@ -229,6 +230,7 @@ If targeting a different environment for a local run, set these in `.env` (copie
 | Upload validates the claimed file type/extension only, not real content | Admin, PIM (×4), Recruitment, My Info, Claim | BG-003/462/463/464 family |
 | No rate limiting on create/submit endpoints | Login, Recruitment, Buzz, Claim (×2) | BG-491/492 family |
 | Path-traversal filename accepted and stored verbatim | My Info, PIM, Claim | BG-462/463/493 |
+| An astral (4-byte UTF-8) emoji in a text/search field 500s the server, while BMP unicode (CJK, Arabic, accents) on the same field is handled fine (DB column charset `utf8`, not `utf8mb4`) | Time (×5), Admin, Directory | BG-494/496/501/505/506/523/530 family, 7 instances |
 
 ### Per-module highlights
 
@@ -245,12 +247,13 @@ If targeting a different environment for a local run, set these in `.env` (copie
 | **Time** | 100% (ceiling) | The 24h/day limit is enforced per row, not per day, on BOTH the self-service AND the Admin-edits-another-employee's-timesheet endpoint: two legitimate-looking rows together exceed 24h undetected (BG-402/507); deleting an already-deleted attendance record returns a misleading 403 "Unauthorized" instead of 404, confirmed on both the self-service and the Admin endpoint (BG-499/504); Punch In/Out has no date-range check at all, accepting a date 73 years in the future (BG-502); an emoji is silently corrupted to "??" in the Punch In note (BG-501), and crashes the Employee Name search outright with a 500 (BG-505) |
 | **Cross-module** | 7 TCs | None of the four shared-layer modules sends a clickjacking header; an emoji in a name field 500s the server-side uniqueness check; a dropped connection mid-save leaves the form stuck on its spinner forever |
 | **My Info** | 99.1% (ceiling, 4 cells structural) | Fields disabled in the UI (Employee Id, Date of Birth) are still editable through direct API calls (BG-420, High); a cross-site page can overwrite the session cookie and log the employee out; sending a nationality id that does not exist to the employee's own Personal Details endpoint crashes the server with 500 instead of 422, confirming the same bug already found on the PIM Admin side also applies through My Info/ESS (BG-527); Job, Salary, Report-to and Qualifications are confirmed read-only and search/filter-free by design, the only 4 remaining gaps are that structural absence of search/filter/sort |
-| **Dashboard / Sidebar Search / Maintenance** | 80.8% / 100% / 88.7% | Maintenance's "Administrator Access" password prompt is UI-only; purge and personal-data export both succeed via the API with no password check at all (BG-440, High) |
+| **Directory** | 100% (ceiling) | Searching Employee Name with an astral emoji crashes the search endpoint with a 500, while plain BMP unicode (Arabic, CJK) on the same field is handled fine (BG-530); `limit=0` is treated as "no limit" and returns every record instead of zero, a non-obvious but consistent and harmless quirk of the pagination contract |
+| **Dashboard / Sidebar Search / Maintenance** | 100% / 100% / 88.7% | Maintenance's "Administrator Access" password prompt is UI-only; purge and personal-data export both succeed via the API with no password check at all (BG-440, High) |
 | **Sweep (all menus)** | 11 TCs | Confirms the clickjacking gap and an unlabeled-input/icon-button accessibility issue (BG-416) hold app-wide, across every module at once, not just where found individually |
 
 Full reproduction steps, request/response bodies, and the complete bug catalog for each module live in its `docs/TC-<Module>.txt` and in `docs/Bug-List.xlsx`.
 
-**Taxonomy coverage snapshot (2026-12-01):** 97.0% of applicable cells COVERED overall. Recruitment, Dashboard, Sidebar Search, Buzz, Claim and Time are at 100% (all six at their ceiling), Admin at 99.8% (ceiling, 2 structural cells), My Info at 99.1% (ceiling, 4 structural cells), Performance at 98.1%, PIM at 97.6%, Maintenance at 88.7%, Leave at 82.4% and Directory at 80.8%; My Info's 8 remaining units (Contact Details, Emergency Contacts, Dependents, Job, Salary, Report-to, Qualifications, Memberships) closed this session, confirming Job/Salary/Report-to/Qualifications have no search/filter/sort anywhere in the UI (4 cells left as a documented structural gap, not forced closed) and that the Contact Details work-email uniqueness check is a genuine cross-employee relation, not a self-only check. See `docs/Taxonomy-Coverage-Matrix.md` for the per-module gap list.
+**Taxonomy coverage snapshot (2026-12-02):** 97.1% of applicable cells COVERED overall. Recruitment, Dashboard, Sidebar Search, Buzz, Claim, Time and Directory are at 100% (all seven at their ceiling), Admin at 99.8% (ceiling, 2 structural cells), My Info at 99.1% (ceiling, 4 structural cells), Performance at 98.1%, PIM at 97.6%, Maintenance at 88.7% and Leave at 82.4%; Directory's last 5 gaps (negative-parameter handling, SQL/reflected-XSS injection in search, unusual characters, non-obvious `limit=0` pagination behavior) closed this session via a single new TC, which also turned up BG-530 (an astral emoji crashing the Employee Name search with a 500, the 7th confirmed instance of the app-wide `utf8`/`utf8mb4` charset bug). See `docs/Taxonomy-Coverage-Matrix.md` for the per-module gap list.
 
 ## Security Scanning (source code, separate from the E2E suite above)
 
