@@ -49,6 +49,7 @@ DIR = {
  'leave/entitlements': ['Leave > Entitlements > Add Entitlements', 'Leave > Entitlements > My Entitlements'], 'leave/leave-list': ['Leave > Leave List'],
  'leave/my-leave': ['Leave > My Leave'],
  'leave/configure': ['Leave > Configure > Leave Period', 'Leave > Configure > Work Week'],
+ 'leave/reports': ['Leave > Reports > Leave Entitlements and Usage Report'],
  'time/project': ['Time > Project Info > Customers', 'Time > Project Info > Projects'],
  'recruitment/candidates': ['Recruitment > Candidates'], 'recruitment/status-workflow': ['Recruitment > Candidate Detail & Status Workflow'],
  'recruitment/vacancies': ['Recruitment > Vacancies'],
